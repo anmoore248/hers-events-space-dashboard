@@ -1,12 +1,12 @@
 "use server";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { atomic, db } from "@/lib/db";
 import { enrollments, events, subcommitteeMembers, subcommittees, user } from "@/lib/db/schema";
 import { ACTIONS, activityInsert, logActivity } from "@/lib/activity";
 import { buildImportPreview, unknownSubcommittees } from "@/lib/import";
 import type { ActionResult } from "@/lib/action-result";
-import { addAttendeeSchema, attendeeSchema, type AddAttendeeInput, type AttendeeInput } from "@/lib/schemas";
+import { addAttendeeSchema, attendeeSchema, markAlumsSchema, type AddAttendeeInput, type AttendeeInput } from "@/lib/schemas";
 import { done, fail, friendly, isUuid, NOT_FOUND, NOT_STAFF, parse, staffOnly } from "./_helpers";
 
 const MAX_IMPORT_BYTES = 2_000_000;
@@ -182,3 +182,32 @@ export async function restoreEnrollment(eventId: string, enrollmentId: string) {
   return setStatus(eventId, enrollmentId, false);
 }
 
+
+/**
+ * Staff mark people as alums near the end of a program, or undo it. Revoked
+ * enrollments are skipped. Alums get the alumni directory and alum profile fields.
+ */
+export async function setAlumStatus(eventId: string, enrollmentIds: string[], alum: boolean): Promise<ActionResult<{ changed: number }>> {
+  const me = await staffOnly();
+  if (!me) return fail(NOT_STAFF);
+  if (!isUuid(eventId)) return fail(NOT_FOUND);
+  const v = parse(markAlumsSchema, { enrollmentIds, alum });
+  if ("error" in v) return fail(v.error);
+  const [event] = await db.select({ name: events.name }).from(events).where(eq(events.id, eventId)).limit(1);
+  if (!event) return fail(NOT_FOUND);
+
+  const changed = await db
+    .update(enrollments)
+    .set({ alumAt: alum ? new Date() : null })
+    .where(and(eq(enrollments.eventId, eventId), inArray(enrollments.id, v.data.enrollmentIds), ne(enrollments.status, "revoked")))
+    .returning({ name: enrollments.displayName });
+  if (!changed.length) return fail("None of those attendees can be changed. Refresh the page and try again.");
+  const names = changed.map((c) => c.name);
+  await logActivity({
+    actorId: me.id,
+    action: alum ? ACTIONS.alumsMarked : ACTIONS.alumsUnmarked,
+    details: `${names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ")} (${event.name})`,
+    eventId,
+  });
+  return done({ changed: changed.length });
+}

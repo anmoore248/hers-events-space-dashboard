@@ -38,6 +38,7 @@ function clean(v: ReturnType<typeof eventSchema.parse>) {
     accessExpiry: v.accessExpiry || v.endDate, // defaults to the end date (doc §6)
     location: (v.location ?? "").trim(),
     virtualDetails: v.virtualDetails?.trim() || null,
+    bannerUrl: v.bannerUrl?.trim() || null,
   };
 }
 

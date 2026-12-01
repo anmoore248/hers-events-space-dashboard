@@ -76,7 +76,7 @@ function PersonCard({ person, query }: { person: PersonAccount; query: string })
               {person.enrollments.map((e) => (
                 <li key={e.eventId}>
                   <Link href={`/admin/events/${e.eventId}/attendees`} className="no-underline">
-                    <Badge variant={e.status === "active" ? "default" : "muted"}>{e.eventName} · {e.status}</Badge>
+                    <Badge variant={e.status === "active" ? "default" : "muted"}>{e.eventName} · {e.status}{e.alum && " · alum"}</Badge>
                   </Link>
                 </li>
               ))}

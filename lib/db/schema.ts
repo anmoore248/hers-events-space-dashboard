@@ -98,6 +98,8 @@ export const events = pgTable("events", {
   timeZone: text("time_zone").notNull(),
   location: text("location").default("").notNull(),
   virtualDetails: text("virtual_details"),
+  // A link to an image hosted on the HERS website. Only the address is stored, never the image.
+  bannerUrl: text("banner_url"),
   accessExpiry: date("access_expiry").notNull(),
   accessKey: text("access_key").notNull().unique(),
   groupMeClosedAt: timestamp("groupme_closed_at", { withTimezone: true }),
@@ -136,6 +138,8 @@ export const enrollments = pgTable(
     linkedin: text("linkedin"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     activatedAt: timestamp("activated_at", { withTimezone: true }),
+    // Set by staff near the end of a program: this person completed it and is an alum.
+    alumAt: timestamp("alum_at", { withTimezone: true }),
   },
   (t) => [
     uniqueIndex("enrollments_event_email_uq").on(t.eventId, t.invitedEmail),
@@ -143,6 +147,19 @@ export const enrollments = pgTable(
     index("enrollments_user_idx").on(t.userId),
   ],
 );
+
+/**
+ * What an alum chooses to show in the alumni directory, one row per account.
+ * Anyone with an enrollment marked alum (and not revoked) is an alum.
+ */
+export const alumniProfiles = pgTable("alumni_profiles", {
+  userId: uuid("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  currentInstitution: text("current_institution"),
+  cohortYear: integer("cohort_year"),
+  cohortInstitution: text("cohort_institution"), // where they worked during their HERS program
+  contactEmail: text("contact_email"), // work or personal; shown to other alums
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().$onUpdate(() => new Date()).notNull(),
+});
 
 export const tracks = pgTable(
   "tracks",

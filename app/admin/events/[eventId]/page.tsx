@@ -23,6 +23,7 @@ export default async function EventDetailsPage({ params }: { params: Promise<{ e
             defaultValues={{
               name: e.name, description: e.description, startDate: e.startDate, endDate: e.endDate,
               timeZone: e.timeZone, accessExpiry: e.accessExpiry, location: e.location, virtualDetails: e.virtualDetails ?? "",
+              bannerUrl: e.bannerUrl ?? "",
             }}
           />
         </CardContent>

@@ -20,6 +20,8 @@ export const ACTIONS = {
   imported: "Attendees imported",
   settingsChanged: "Settings changed",
   groupMeClosed: "GroupMe groups closed",
+  alumsMarked: "Marked as alums",
+  alumsUnmarked: "Alum status removed",
 } as const;
 
 export async function logActivity(entry: { actorId: string | null; action: string; details?: string; eventId?: string | null }) {

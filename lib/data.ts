@@ -4,7 +4,7 @@ import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, ne, or, sql } fr
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/lib/db";
 import {
-  activityLog, announcementReads, announcements, checkIns, checkInPoints, enrollments, eventLinks, events,
+  activityLog, alumniProfiles, announcementReads, announcements, checkIns, checkInPoints, enrollments, eventLinks, events,
   sessionSpeakers, sessionsAgenda, settings, speakers, staffInvites, subcommitteeMembers, subcommittees, tracks, members, user,
 } from "@/lib/db/schema";
 import { appUrl } from "@/lib/app-url";
@@ -12,6 +12,7 @@ import { getCurrentUser as currentUser, requireStaff, requireUser } from "@/lib/
 import { getEventAccess, isUuid } from "@/lib/access";
 import { addDays, dateString, todayIn, utcToLocalInput, utcToZoned } from "@/lib/time";
 import type {
+  AlumEntry, AlumProgram, MyAlumProfile,
   ActivityFilters, ActivityItem, ActivityPage, Agenda, AgendaSession, Announcement, CheckInPoint, CheckInSheet, CurrentUser,
   DirectoryPerson, Enrollment, GroupMeCleanup, EventHome, EventLink, EventStats, EventStatus, EventSummary, HersEvent, MyEvent, MyProfile,
   PersonAccount, PersonStatus, SessionDetail, Settings, Speaker, SpeakerDetail, SpeakerRow, StaffInvite, StaffRow, Subcommittee, Track,
@@ -73,6 +74,7 @@ function toHersEvent(e: EventRow, createdByName?: string | null): HersEvent {
     endDate: dateString(e.endDate)!,
     location: e.location,
     virtualDetails: opt(e.virtualDetails),
+    bannerUrl: opt(e.bannerUrl),
     timeZone: e.timeZone,
     accessExpiry: dateString(e.accessExpiry)!,
     accessKey: e.accessKey,
@@ -114,7 +116,7 @@ const myEnrollment = cache(async (eventId: string) => {
 export async function getMyEvents(): Promise<MyEvent[]> {
   const me = await requireUser();
   const rows = await db
-    .select({ e: events, individualExpiry: enrollments.individualExpiry })
+    .select({ e: events, individualExpiry: enrollments.individualExpiry, alumAt: enrollments.alumAt })
     .from(enrollments)
     .innerJoin(events, eq(events.id, enrollments.eventId))
     .where(and(eq(enrollments.userId, me.id), eq(enrollments.status, "active")))
@@ -129,7 +131,7 @@ export async function getMyEvents(): Promise<MyEvent[]> {
     .where(and(inArray(announcements.eventId, ids), isNull(announcementReads.userId)))
     .groupBy(announcements.eventId);
 
-  const mine = rows.map(({ e, individualExpiry }) => {
+  const mine = rows.map(({ e, individualExpiry, alumAt }) => {
     const expiry = dateString(individualExpiry) ?? dateString(e.accessExpiry)!;
     return {
       id: e.id,
@@ -137,8 +139,10 @@ export async function getMyEvents(): Promise<MyEvent[]> {
       startDate: dateString(e.startDate)!,
       endDate: dateString(e.endDate)!,
       location: e.location,
+      bannerUrl: opt(e.bannerUrl),
       readOnly: todayIn(e.timeZone) > expiry,
       unread: unread.find((u) => u.eventId === e.id)?.n ?? 0,
+      alum: !!alumAt,
     };
   });
   // Current events soonest first; past events most recent first.
@@ -361,6 +365,102 @@ export async function getAnnouncements(eventId: string): Promise<Announcement[]>
   return list;
 }
 
+/* ------------------------------ alumni ------------------------------ */
+
+/** Programs each person completed: enrollments staff marked alum, not revoked, oldest first. */
+async function alumPrograms(userIds?: string[]) {
+  const rows = await db
+    .select({ userId: enrollments.userId, eventId: events.id, eventName: events.name, startDate: events.startDate })
+    .from(enrollments)
+    .innerJoin(events, eq(events.id, enrollments.eventId))
+    .where(and(
+      sql`${enrollments.alumAt} is not null`,
+      ne(enrollments.status, "revoked"),
+      userIds ? inArray(enrollments.userId, userIds) : sql`${enrollments.userId} is not null`,
+    ))
+    .orderBy(asc(events.startDate));
+  const map = new Map<string, AlumProgram[]>();
+  for (const r of rows) {
+    const list = map.get(r.userId!) ?? [];
+    list.push({ eventId: r.eventId, eventName: r.eventName, year: Number(dateString(r.startDate)!.slice(0, 4)) });
+    map.set(r.userId!, list);
+  }
+  return map;
+}
+
+/** Is the signed-in person an alum of at least one program? */
+export const amIAlum = cache(async (): Promise<boolean> => {
+  const me = await currentUser();
+  if (!me) return false;
+  return (await alumPrograms([me.id])).has(me.id);
+});
+
+/** The alum's own directory details, prefilled from their first program when they haven't saved any yet. */
+export async function getMyAlumProfile(): Promise<MyAlumProfile | null> {
+  const me = await requireUser();
+  const programs = (await alumPrograms([me.id])).get(me.id);
+  if (!programs) return null;
+  const [saved] = await db.select().from(alumniProfiles).where(eq(alumniProfiles.userId, me.id)).limit(1);
+  if (saved) {
+    return {
+      currentInstitution: saved.currentInstitution ?? "",
+      cohortYear: saved.cohortYear ? String(saved.cohortYear) : "",
+      cohortInstitution: saved.cohortInstitution ?? "",
+      contactEmail: saved.contactEmail ?? "",
+      programs,
+    };
+  }
+  const [first] = await db
+    .select({ organization: enrollments.organization })
+    .from(enrollments)
+    .where(and(eq(enrollments.userId, me.id), eq(enrollments.eventId, programs[0].eventId)))
+    .limit(1);
+  const [latest] = await db
+    .select({ organization: enrollments.organization })
+    .from(enrollments)
+    .innerJoin(events, eq(events.id, enrollments.eventId))
+    .where(and(eq(enrollments.userId, me.id), ne(enrollments.status, "revoked")))
+    .orderBy(desc(events.startDate))
+    .limit(1);
+  return {
+    currentInstitution: latest?.organization ?? "",
+    cohortYear: String(programs[0].year),
+    cohortInstitution: first?.organization ?? "",
+    contactEmail: "",
+    programs,
+  };
+}
+
+/**
+ * The alumni directory, for alums and staff only. Every alum is listed with
+ * their name and programs; the rest is what they chose to add on their profile.
+ * Deactivated accounts are left out.
+ */
+export async function getAlumniDirectory(): Promise<AlumEntry[] | null> {
+  const me = await requireUser();
+  if (me.role !== "staff" && !(await amIAlum())) return null;
+  const programs = await alumPrograms();
+  const ids = [...programs.keys()];
+  if (!ids.length) return [];
+  const rows = await db
+    .select({ id: user.id, name: user.name, banned: user.banned, p: alumniProfiles })
+    .from(user)
+    .leftJoin(alumniProfiles, eq(alumniProfiles.userId, user.id))
+    .where(inArray(user.id, ids));
+  return rows
+    .filter((r) => !r.banned)
+    .map((r) => ({
+      userId: r.id,
+      name: r.name,
+      currentInstitution: opt(r.p?.currentInstitution),
+      cohortYear: r.p?.cohortYear ?? programs.get(r.id)![0].year,
+      cohortInstitution: opt(r.p?.cohortInstitution),
+      contactEmail: opt(r.p?.contactEmail),
+      programs: programs.get(r.id)!,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /* ------------------------------- staff ------------------------------ */
 
 /** Every /admin page calls this as well as the admin layout, so no staff page ever renders for someone else. */
@@ -536,6 +636,7 @@ export async function getEnrollments(eventId: string): Promise<Enrollment[]> {
     status: r.status,
     subcommitteeIds: members.filter((m) => m.enrollmentId === r.id).map((m) => m.subcommitteeId),
     individualExpiry: dateString(r.individualExpiry),
+    alum: !!r.alumAt,
   }));
 }
 
@@ -664,7 +765,7 @@ async function toPeople(rows: AccountRow[]): Promise<PersonAccount[]> {
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id);
   const ens = await db
-    .select({ userId: enrollments.userId, status: enrollments.status, individualExpiry: enrollments.individualExpiry, e: events })
+    .select({ userId: enrollments.userId, status: enrollments.status, individualExpiry: enrollments.individualExpiry, alumAt: enrollments.alumAt, e: events })
     .from(enrollments)
     .innerJoin(events, eq(events.id, enrollments.eventId))
     .where(inArray(enrollments.userId, ids))
@@ -681,7 +782,7 @@ async function toPeople(rows: AccountRow[]): Promise<PersonAccount[]> {
       .map((x) => {
         const expiry = dateString(x.individualExpiry) ?? dateString(x.e.accessExpiry)!;
         const expired = x.status === "active" && todayIn(x.e.timeZone) > expiry;
-        return { eventId: x.e.id, eventName: x.e.name, status: expired ? "expired" : x.status };
+        return { eventId: x.e.id, eventName: x.e.name, status: expired ? "expired" : x.status, alum: !!x.alumAt };
       }),
   }));
 }

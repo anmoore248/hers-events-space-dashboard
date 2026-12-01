@@ -8,9 +8,11 @@ const items = [
   { href: "/admin", label: "Dashboard", exact: true, alsoActive: "/admin/events/" },
   { href: "/admin/events/new", label: "+ New event", exact: true },
   { href: "/admin/people", label: "People" },
+  { href: "/admin/alumni", label: "Alumni" },
   { href: "/admin/staff", label: "Staff" },
   { href: "/admin/activity", label: "Activity log" },
   { href: "/admin/settings", label: "Settings" },
+  { href: "/admin/help", label: "How to use" },
 ];
 
 export function StaffSidebar() {

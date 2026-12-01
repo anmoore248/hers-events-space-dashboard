@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/ui/native-select";
 import { FormField } from "@/components/form-field";
 import { FormError } from "@/components/form-error";
+import { EventBanner } from "@/components/event-banner";
 import { useAction } from "@/hooks/use-action";
 import { createEvent, updateEvent } from "@/lib/actions/events";
 import { timeZones } from "@/lib/format";
@@ -20,10 +21,11 @@ export function EventForm({ defaultValues, mode, eventId }: { defaultValues?: Pa
   const router = useRouter();
   const [saved, setSaved] = React.useState(false);
   const { run, pending, error } = useAction();
-  const { register, handleSubmit, formState: { errors } } = useForm<EventInput>({
+  const { register, handleSubmit, watch, formState: { errors } } = useForm<EventInput>({
     resolver: zodResolver(eventSchema),
     defaultValues: { timeZone: "America/New_York", ...defaultValues },
   });
+  const bannerUrl = watch("bannerUrl")?.trim();
 
   const onSubmit = handleSubmit(async (values) => {
     if (mode === "create") {
@@ -65,6 +67,24 @@ export function EventForm({ defaultValues, mode, eventId }: { defaultValues?: Pa
       <FormField label="Virtual details" htmlFor="virtualDetails">
         <Input id="virtualDetails" placeholder="Link or instructions (optional)" {...register("virtualDetails")} />
       </FormField>
+      <FormField
+        label="Banner image link"
+        htmlFor="bannerUrl"
+        error={errors.bannerUrl?.message}
+        hint="Upload the image to the HERS website, then paste its address here. A wide image works best (about 1600 × 400)."
+      >
+        <Input id="bannerUrl" type="url" placeholder="https://www.hersnetwork.org/…/banner.jpg" {...register("bannerUrl")} />
+      </FormField>
+      {bannerUrl && /^https:\/\//.test(bannerUrl) && (
+        <div className="overflow-hidden rounded-md border">
+          <EventBanner
+            url={bannerUrl}
+            alt="Banner preview"
+            className="aspect-[4/1]"
+            fallback={<p className="p-3 text-xs text-destructive">That image can&rsquo;t be loaded. Check that the link opens the image itself.</p>}
+          />
+        </div>
+      )}
       <FormError message={error} />
       <div className="flex flex-wrap items-center gap-3 pt-1">
         <Button type="submit" disabled={pending}>

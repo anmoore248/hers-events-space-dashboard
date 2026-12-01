@@ -73,6 +73,7 @@ export const eventSchema = z
     accessExpiry: z.string().optional(),
     location: z.string().optional(),
     virtualDetails: z.string().optional(),
+    bannerUrl: z.union([z.literal(""), z.url({ protocol: /^https$/, error: "Enter the full image link, starting with https://" })]).optional(),
   })
   .refine((d) => !d.startDate || !d.endDate || d.endDate >= d.startDate, {
     path: ["endDate"],
@@ -121,6 +122,20 @@ export const announcementSchema = z.object({
   message: z.string().trim().min(1, "Message is required."),
   pinned: z.boolean(),
 });
+
+/** The alum's own directory details (profile page). */
+export const alumProfileSchema = z.object({
+  currentInstitution: z.string().trim().max(200).optional(),
+  cohortYear: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || (/^\d{4}$/.test(v) && +v >= 1972 && +v <= new Date().getFullYear() + 1), "Enter a four-digit year."),
+  cohortInstitution: z.string().trim().max(200).optional(),
+  contactEmail: z.union([z.literal(""), email("Enter a valid email.")]),
+});
+
+/** Staff marking attendees as alums (or undoing it). */
+export const markAlumsSchema = z.object({ enrollmentIds: z.array(z.uuid()).min(1, "Choose at least one attendee."), alum: z.boolean() });
 
 export const settingsSchema = z.object({
   messageStaffGroupMe: z.union([z.literal(""), z.url({ protocol: /^https?$/, error: "Enter the full GroupMe link." })]),
@@ -175,6 +190,7 @@ export type StaffSignUpInput = z.input<typeof staffSignUpSchema>;
 export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
 export type AddEventInput = z.input<typeof addEventSchema>;
 export type ProfileInput = z.input<typeof profileSchema>;
+export type AlumProfileInput = z.input<typeof alumProfileSchema>;
 export type EventInput = z.input<typeof eventSchema>;
 export type SessionInput = z.input<typeof sessionWithSpeakersSchema>;
 export type SpeakerInput = z.input<typeof speakerSchema>;

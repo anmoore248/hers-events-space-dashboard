@@ -30,6 +30,7 @@ export type HersEvent = {
   endDate: string;
   location: string;
   virtualDetails?: string;
+  bannerUrl?: string;
   timeZone: string; // IANA, e.g. America/New_York
   accessExpiry: string;
   accessKey: string;
@@ -48,8 +49,10 @@ export type MyEvent = {
   startDate: string;
   endDate: string;
   location: string;
+  bannerUrl?: string;
   readOnly: boolean;
   unread: number;
+  alum: boolean; // staff marked this person an alum of this program
 };
 
 export type EventStats = {
@@ -111,6 +114,7 @@ export type Enrollment = {
   status: EnrollmentStatus;
   subcommitteeIds: string[];
   individualExpiry?: string;
+  alum: boolean;
 };
 
 export type DirectoryPerson = {
@@ -164,7 +168,7 @@ export type StaffRow =
 
 export type PersonStatus = "Active" | "Password cleared" | "Deactivated";
 
-export type PersonEnrollment = { eventId: string; eventName: string; status: EnrollmentStatus | "expired" };
+export type PersonEnrollment = { eventId: string; eventName: string; status: EnrollmentStatus | "expired"; alum: boolean };
 
 export type PersonAccount = {
   id: string;
@@ -200,3 +204,26 @@ export type SessionDetail = { session: AgendaSession; track?: Track; speakers: S
 export type GroupMeCleanup = { due: boolean; closedAt?: string; dueDate: string };
 
 export type SpeakerDetail = { speaker: Speaker; sessions: AgendaSession[] };
+
+/** A program someone completed (an enrollment staff marked alum). */
+export type AlumProgram = { eventId: string; eventName: string; year: number };
+
+/** The alum's own editable details (profile page). Defaults come from their first program. */
+export type MyAlumProfile = {
+  currentInstitution: string;
+  cohortYear: string;
+  cohortInstitution: string;
+  contactEmail: string;
+  programs: AlumProgram[];
+};
+
+/** One row of the alumni directory. */
+export type AlumEntry = {
+  userId: string;
+  name: string;
+  currentInstitution?: string;
+  cohortYear?: number;
+  cohortInstitution?: string;
+  contactEmail?: string;
+  programs: AlumProgram[];
+};

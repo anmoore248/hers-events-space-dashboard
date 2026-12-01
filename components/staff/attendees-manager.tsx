@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Upload } from "lucide-react";
+import { GraduationCap, Plus, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -16,7 +16,7 @@ import { EmptyState } from "@/components/empty-state";
 import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
 import { useAction } from "@/hooks/use-action";
-import { addAttendee, restoreEnrollment, revokeEnrollment, updateAttendee } from "@/lib/actions/attendees";
+import { addAttendee, restoreEnrollment, revokeEnrollment, setAlumStatus, updateAttendee } from "@/lib/actions/attendees";
 import { addAttendeeSchema, attendeeSchema, type AddAttendeeInput, type AttendeeInput } from "@/lib/schemas";
 import type { Enrollment, Subcommittee } from "@/lib/types";
 
@@ -144,18 +144,50 @@ function AddAttendeeDialog({ eventId }: { eventId: string }) {
   );
 }
 
+/** Marks the chosen attendees as alums of this program (or removes it). */
+function AlumBar({ eventId, selected, enrollments, onDone }: { eventId: string; selected: string[]; enrollments: Enrollment[]; onDone: () => void }) {
+  const { run, pending, error } = useAction();
+  const chosen = enrollments.filter((e) => selected.includes(e.id));
+  const toMark = chosen.filter((e) => !e.alum).map((e) => e.id);
+  const toUnmark = chosen.filter((e) => e.alum).map((e) => e.id);
+
+  async function apply(ids: string[], alum: boolean) {
+    const res = await run(() => setAlumStatus(eventId, ids, alum));
+    if (res.ok) onDone();
+  }
+
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-hers-blue-light bg-hers-panel px-4 py-2.5 text-sm">
+      <span className="font-semibold text-primary">{selected.length} selected</span>
+      {toMark.length > 0 && (
+        <Button size="sm" disabled={pending} onClick={() => apply(toMark, true)}>
+          <GraduationCap /> Mark {toMark.length} as {toMark.length === 1 ? "alum" : "alums"}
+        </Button>
+      )}
+      {toUnmark.length > 0 && (
+        <Button size="sm" variant="outline" disabled={pending} onClick={() => apply(toUnmark, false)}>
+          Remove alum status ({toUnmark.length})
+        </Button>
+      )}
+      <Button size="sm" variant="ghost" onClick={onDone}>Clear</Button>
+      <FormError message={error} />
+    </div>
+  );
+}
+
 export function AttendeesManager({ eventId, enrollments, subcommittees }: { eventId: string; enrollments: Enrollment[]; subcommittees: Subcommittee[] }) {
   const [q, setQ] = React.useState("");
   const [status, setStatus] = React.useState("");
   const [sub, setSub] = React.useState("");
   const [editingId, setEditingId] = React.useState<string | null>(null);
+  const [selected, setSelected] = React.useState<string[]>([]);
   const editing = enrollments.find((e) => e.id === editingId);
 
   const query = q.trim().toLowerCase();
   const shown = enrollments.filter(
     (r) =>
       (!query || `${r.displayName} ${r.email} ${r.organization ?? ""}`.toLowerCase().includes(query)) &&
-      (!status || r.status === status) &&
+      (!status || (status === "alum" ? r.alum : r.status === status)) &&
       (!sub || r.subcommitteeIds.includes(sub)),
   );
   const subNames = (ids: string[]) => ids.map((id) => subcommittees.find((s) => s.id === id)?.name).filter(Boolean).join(", ") || "—";
@@ -184,6 +216,7 @@ export function AttendeesManager({ eventId, enrollments, subcommittees }: { even
               <option value="active">Active</option>
               <option value="invited">Invited</option>
               <option value="revoked">Revoked</option>
+              <option value="alum">Alums</option>
             </NativeSelect>
             <NativeSelect aria-label="Subcommittee" value={sub} onChange={(e) => setSub(e.target.value)} disabled={!subcommittees.length}>
               <option value="">All subcommittees</option>
@@ -191,13 +224,41 @@ export function AttendeesManager({ eventId, enrollments, subcommittees }: { even
             </NativeSelect>
           </div>
 
+          {selected.length > 0 ? (
+            <AlumBar eventId={eventId} selected={selected} enrollments={enrollments} onDone={() => setSelected([])} />
+          ) : (
+            <p className="mb-3 text-xs text-muted-foreground">
+              Near the end of the program, tick the people who completed it and mark them as alums. Alums can see the alumni directory.
+            </p>
+          )}
+
           <ul className="overflow-hidden rounded-lg border bg-card">
+            {shown.some((r) => r.status !== "revoked") && (
+              <li className="flex items-center gap-3 border-b bg-muted/40 px-4 py-2 text-xs font-semibold">
+                <Checkbox
+                  aria-label="Select everyone shown"
+                  checked={shown.filter((r) => r.status !== "revoked").every((r) => selected.includes(r.id))}
+                  onCheckedChange={(c) => {
+                    const ids = shown.filter((r) => r.status !== "revoked").map((r) => r.id);
+                    setSelected(c ? [...new Set([...selected, ...ids])] : selected.filter((id) => !ids.includes(id)));
+                  }}
+                />
+                Select everyone shown
+              </li>
+            )}
             {shown.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-3 border-b px-4 py-3 last:border-b-0">
+                <Checkbox
+                  aria-label={`Select ${r.displayName}`}
+                  disabled={r.status === "revoked"}
+                  checked={selected.includes(r.id)}
+                  onCheckedChange={(c) => setSelected(c ? [...selected, r.id] : selected.filter((id) => id !== r.id))}
+                />
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 font-bold">
                     {r.displayName}
                     <Badge variant={statusVariant[r.status]} className="capitalize">{r.status}</Badge>
+                    {r.alum && r.status !== "revoked" && <Badge variant="solid">Alum</Badge>}
                     {r.individualExpiry && <Badge variant="muted">Access until {r.individualExpiry}</Badge>}
                   </p>
                   <p className="text-xs text-muted-foreground">{[r.title, r.organization].filter(Boolean).join(" · ")}</p>

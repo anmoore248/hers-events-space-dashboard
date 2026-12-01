@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AlumProfileForm } from "@/components/forms/alum-profile-form";
 import { EmptyState } from "@/components/empty-state";
 import { ProfileForm } from "@/components/forms/profile-form";
-import { getCurrentUser, getMyProfile, getSettings } from "@/lib/data";
+import { getCurrentUser, getMyAlumProfile, getMyProfile, getSettings } from "@/lib/data";
 
 export const metadata: Metadata = { title: "My profile" };
 
 export default async function ProfilePage() {
-  const [user, profile, { helpEmail }] = await Promise.all([getCurrentUser(), getMyProfile(), getSettings()]);
+  const [user, profile, alum, { helpEmail }] = await Promise.all([getCurrentUser(), getMyProfile(), getMyAlumProfile(), getSettings()]);
   const activeCount = profile?.events.filter((e) => !e.frozen).length ?? 0;
 
   return (
@@ -40,6 +43,28 @@ export default async function ProfilePage() {
             </div>
           </div>
         </>
+      )}
+
+      {alum && (
+        <Card id="alum" className="mt-8 scroll-mt-6">
+          <CardHeader>
+            <CardTitle>Alum details</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              You&rsquo;re a HERS alum of {alum.programs.map((p) => `${p.eventName} (${p.year})`).join(", ")}. This is how you appear in the{" "}
+              <Link href="/alumni" className="text-primary underline">alumni directory</Link>, which only alums and HERS staff can see.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <AlumProfileForm
+              defaultValues={{
+                currentInstitution: alum.currentInstitution,
+                cohortYear: alum.cohortYear,
+                cohortInstitution: alum.cohortInstitution,
+                contactEmail: alum.contactEmail,
+              }}
+            />
+          </CardContent>
+        </Card>
       )}
     </div>
   );
