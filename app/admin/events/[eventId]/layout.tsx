@@ -17,7 +17,7 @@ const tabs = [
   { href: "attendees", label: "Attendees" },
   { href: "subcommittees", label: "Subcommittees" },
   { href: "announcements", label: "Announcements" },
-  { href: "check-in", label: "Check-in" },
+  { href: "check-in", label: "Check-In" },
 ];
 
 export default async function AdminEventLayout({ children, params }: { children: React.ReactNode; params: Promise<{ eventId: string }> }) {
@@ -34,7 +34,7 @@ export default async function AdminEventLayout({ children, params }: { children:
           <Badge variant={event.status === "Expired" ? "muted" : "default"}>{event.status}</Badge>
           <Badge>{plural(stats.invited + stats.signedUp, "attendee")}</Badge>
           <Button asChild variant="outline" size="sm">
-            <Link href={`/events/${event.id}`} className="no-underline"><Eye /> View as attendee</Link>
+            <Link href="/dashboard" className="no-underline"><Eye /> View as Attendee</Link>
           </Button>
         </div>
       </div>

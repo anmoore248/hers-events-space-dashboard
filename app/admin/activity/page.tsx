@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/empty-state";
 import { getActivityFilterOptions, getActivityLog, requireStaffPage } from "@/lib/data";
 import { formatDateTime } from "@/lib/format";
 
-export const metadata: Metadata = { title: "Activity log" };
+export const metadata: Metadata = { title: "Activity Log" };
 
 type Search = { action?: string; who?: string; event?: string; page?: string };
 
@@ -30,7 +30,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="max-w-5xl">
-      <PageTitle title="Activity log" />
+      <PageTitle title="Activity Log" />
       <form className="mb-5 grid items-end gap-3 sm:max-w-3xl sm:grid-cols-[1fr_1fr_1fr_auto]">
         <div className="grid gap-1.5">
           <Label htmlFor="f-action">Action</Label>

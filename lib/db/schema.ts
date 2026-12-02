@@ -13,7 +13,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
-  bigint, boolean, date, index, integer, pgEnum, pgSchema, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
+  bigint, boolean, check, date, index, integer, pgEnum, pgSchema, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 
 /* ------------------------------- Neon Auth ------------------------------ */
@@ -102,6 +102,10 @@ export const events = pgTable("events", {
   bannerUrl: text("banner_url"),
   accessExpiry: date("access_expiry").notNull(),
   accessKey: text("access_key").notNull().unique(),
+  // "Message HERS staff" GroupMe for this program, shown on the event home page.
+  staffGroupMeUrl: text("staff_groupme_url"),
+  // Days after the end date when staff are reminded to close the event's GroupMe groups.
+  groupMeCleanupDays: integer("groupme_cleanup_days").default(30).notNull(),
   groupMeClosedAt: timestamp("groupme_closed_at", { withTimezone: true }),
   createdBy: uuid("created_by").references(() => user.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -149,17 +153,26 @@ export const enrollments = pgTable(
 );
 
 /**
- * What an alum chooses to show in the alumni directory, one row per account.
- * Anyone with an enrollment marked alum (and not revoked) is an alum.
+ * An alum's directory details. Belongs to an account (user_id) or, for an alum
+ * who never made an account, to their guest-list email (guest_email). Staff
+ * can fill it in either way; when a guest signs up, their row moves to the
+ * new account. Anyone with an enrollment marked alum (and not revoked) is an alum.
  */
-export const alumniProfiles = pgTable("alumni_profiles", {
-  userId: uuid("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
-  currentInstitution: text("current_institution"),
-  cohortYear: integer("cohort_year"),
-  cohortInstitution: text("cohort_institution"), // where they worked during their HERS program
-  contactEmail: text("contact_email"), // work or personal; shown to other alums
-  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().$onUpdate(() => new Date()).notNull(),
-});
+export const alumProfiles = pgTable(
+  "alum_profiles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").unique().references(() => user.id, { onDelete: "cascade" }),
+    guestEmail: text("guest_email").unique(), // lower case; null once linked to an account
+    currentInstitution: text("current_institution"),
+    cohortYear: integer("cohort_year"),
+    cohortInstitution: text("cohort_institution"), // where they worked during their HERS program
+    contactEmail: text("contact_email"), // work or personal; shown to other alums
+    updatedBy: uuid("updated_by").references(() => user.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().$onUpdate(() => new Date()).notNull(),
+  },
+  (t) => [check("alum_profiles_owner_ck", sql`${t.userId} is not null or ${t.guestEmail} is not null`)],
+);
 
 export const tracks = pgTable(
   "tracks",

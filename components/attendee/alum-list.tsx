@@ -5,17 +5,17 @@ import { SearchableList } from "./searchable-list";
 import type { AlumEntry } from "@/lib/types";
 
 /**
- * The alumni directory. Shows what each alum chose to add on their profile;
+ * The alum directory. Shows what each alum chose to add on their profile;
  * the contact email appears only if they entered one.
  */
-export function AlumniList({ alumni }: { alumni: AlumEntry[] }) {
+export function AlumList({ alums }: { alums: AlumEntry[] }) {
   return (
     <SearchableList
-      title="HERS alumni"
-      items={alumni}
+      title="HERS Alums"
+      items={alums}
       getKey={(a) => a.userId}
       placeholder="Search name, institution, year, program"
-      noItemsText="There are no alumni listed at this time."
+      noItemsText="There are no alums listed at this time."
       searchText={(a) =>
         `${a.name} ${a.currentInstitution ?? ""} ${a.cohortInstitution ?? ""} ${a.cohortYear ?? ""} ${a.programs.map((p) => p.eventName).join(" ")}`
       }

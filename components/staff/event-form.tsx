@@ -23,7 +23,7 @@ export function EventForm({ defaultValues, mode, eventId }: { defaultValues?: Pa
   const { run, pending, error } = useAction();
   const { register, handleSubmit, watch, formState: { errors } } = useForm<EventInput>({
     resolver: zodResolver(eventSchema),
-    defaultValues: { timeZone: "America/New_York", ...defaultValues },
+    defaultValues: { timeZone: "America/New_York", groupMeCleanupDays: 30, ...defaultValues },
   });
   const bannerUrl = watch("bannerUrl")?.trim();
 
@@ -71,7 +71,7 @@ export function EventForm({ defaultValues, mode, eventId }: { defaultValues?: Pa
         label="Banner image link"
         htmlFor="bannerUrl"
         error={errors.bannerUrl?.message}
-        hint="Upload the image to the HERS website, then paste its address here. A wide image works best (about 1600 × 400)."
+        hint="Upload the image to the HERS website, then paste its address here. A wide image works best (about 1600px × 400px)."
       >
         <Input id="bannerUrl" type="url" placeholder="https://www.hersnetwork.org/…/banner.jpg" {...register("bannerUrl")} />
       </FormField>
@@ -85,6 +85,24 @@ export function EventForm({ defaultValues, mode, eventId }: { defaultValues?: Pa
           />
         </div>
       )}
+      <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
+        <FormField
+          label="“Message HERS Staff” GroupMe link"
+          htmlFor="staffGroupMeUrl"
+          error={errors.staffGroupMeUrl?.message}
+          hint="Shown on this event's home page. Leave empty to show only the help email."
+        >
+          <Input id="staffGroupMeUrl" type="url" placeholder="https://groupme.com/…" {...register("staffGroupMeUrl")} />
+        </FormField>
+        <FormField
+          label="GroupMe cleanup reminder"
+          htmlFor="groupMeCleanupDays"
+          error={errors.groupMeCleanupDays?.message}
+          hint="Days after the end date."
+        >
+          <Input id="groupMeCleanupDays" type="number" min={1} max={365} {...register("groupMeCleanupDays")} />
+        </FormField>
+      </div>
       <FormError message={error} />
       <div className="flex flex-wrap items-center gap-3 pt-1">
         <Button type="submit" disabled={pending}>

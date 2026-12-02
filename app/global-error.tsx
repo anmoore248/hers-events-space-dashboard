@@ -11,7 +11,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   return (
     <html lang="en">
       <body style={{ fontFamily: "Montserrat, Arial, sans-serif", padding: "4rem 1rem", textAlign: "center" }}>
-        <h1 style={{ color: "#005cb9" }}>Something went wrong</h1>
+        <h1 style={{ color: "#005cb9" }}>Something Went Wrong</h1>
         <p>Please try again. If it keeps happening, email hers@hersnetwork.org.</p>
         <button onClick={reset} style={{ marginTop: 16, padding: "8px 20px", background: "#005cb9", color: "#fff", border: 0, borderRadius: 6 }}>
           Try again

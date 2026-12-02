@@ -1,7 +1,7 @@
-import { SpeakersList } from "@/components/attendee/speakers-list";
-import { getSpeakers } from "@/lib/data";
+import { redirect } from "next/navigation";
 
+/** Speakers are listed in the Directory now; old links land there. */
 export default async function SpeakersPage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
-  return <SpeakersList eventId={eventId} speakers={await getSpeakers(eventId)} />;
+  redirect(`/events/${eventId}/directory`);
 }

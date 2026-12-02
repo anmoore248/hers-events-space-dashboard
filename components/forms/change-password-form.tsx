@@ -30,7 +30,7 @@ export function ChangePasswordForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Change password</CardTitle>
+        <CardTitle>Change Password</CardTitle>
       </CardHeader>
       <CardContent>
         <form noValidate className="grid gap-4" onSubmit={onSubmit}>

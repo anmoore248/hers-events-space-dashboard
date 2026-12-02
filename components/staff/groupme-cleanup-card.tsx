@@ -10,7 +10,7 @@ export function GroupMeCleanupCard({ eventId, dueDate }: { eventId: string; dueD
   return (
     <Card className="border-2 border-destructive">
       <CardHeader>
-        <CardTitle>GroupMe cleanup due</CardTitle>
+        <CardTitle>GroupMe Cleanup Due</CardTitle>
         <p className="text-xs text-muted-foreground">
           Since {formatDate(dueDate)}. Close this event&rsquo;s main group and every subcommittee group from the shared HERS GroupMe account.
         </p>

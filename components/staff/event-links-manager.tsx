@@ -53,7 +53,7 @@ export function EventLinksManager({ eventId, tzLabel, links }: { eventId: string
   return (
     <div className="max-w-3xl">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-base font-bold text-primary">Event links</h2>
+        <h2 className="text-base font-bold text-primary">Event Links</h2>
         <Button onClick={() => open("new")}><Plus /> Add link</Button>
       </div>
       <p className="mb-4 text-xs text-muted-foreground">Attendees see these on the event home page, in this order. Times are {tzLabel}.</p>

@@ -4,7 +4,7 @@ import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, ne, or, sql } fr
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/lib/db";
 import {
-  activityLog, alumniProfiles, announcementReads, announcements, checkIns, checkInPoints, enrollments, eventLinks, events,
+  activityLog, alumProfiles, announcementReads, announcements, checkIns, checkInPoints, enrollments, eventLinks, events,
   sessionSpeakers, sessionsAgenda, settings, speakers, staffInvites, subcommitteeMembers, subcommittees, tracks, members, user,
 } from "@/lib/db/schema";
 import { appUrl } from "@/lib/app-url";
@@ -12,7 +12,7 @@ import { getCurrentUser as currentUser, requireStaff, requireUser } from "@/lib/
 import { getEventAccess, isUuid } from "@/lib/access";
 import { addDays, dateString, todayIn, utcToLocalInput, utcToZoned } from "@/lib/time";
 import type {
-  AlumEntry, AlumProgram, MyAlumProfile,
+  AlumEntry, AlumProgram, EventOption, MyAlumProfile,
   ActivityFilters, ActivityItem, ActivityPage, Agenda, AgendaSession, Announcement, CheckInPoint, CheckInSheet, CurrentUser,
   DirectoryPerson, Enrollment, GroupMeCleanup, EventHome, EventLink, EventStats, EventStatus, EventSummary, HersEvent, MyEvent, MyProfile,
   PersonAccount, PersonStatus, SessionDetail, Settings, Speaker, SpeakerDetail, SpeakerRow, StaffInvite, StaffRow, Subcommittee, Track,
@@ -26,9 +26,7 @@ import type {
  */
 
 export const DEFAULT_SETTINGS: Settings = {
-  messageStaffGroupMe: "",
   helpEmail: "hers@hersnetwork.org",
-  groupMeCleanupDays: 30,
 };
 
 const opt = (v: string | null | undefined) => (v ? v : undefined);
@@ -48,9 +46,7 @@ export const getSettings = cache(async (): Promise<Settings> => {
   const map = new Map(rows.map((r) => [r.key, r.value]));
   const latest = rows.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())[0];
   return {
-    messageStaffGroupMe: map.get("messageStaffGroupMe") ?? DEFAULT_SETTINGS.messageStaffGroupMe,
     helpEmail: map.get("helpEmail") ?? DEFAULT_SETTINGS.helpEmail,
-    groupMeCleanupDays: Number(map.get("groupMeCleanupDays") ?? DEFAULT_SETTINGS.groupMeCleanupDays) || DEFAULT_SETTINGS.groupMeCleanupDays,
     updatedByName: latest?.updatedByName ?? undefined,
     updatedAt: latest ? iso(latest.updatedAt) : undefined,
   };
@@ -75,6 +71,8 @@ function toHersEvent(e: EventRow, createdByName?: string | null): HersEvent {
     location: e.location,
     virtualDetails: opt(e.virtualDetails),
     bannerUrl: opt(e.bannerUrl),
+    staffGroupMeUrl: opt(e.staffGroupMeUrl),
+    groupMeCleanupDays: e.groupMeCleanupDays,
     timeZone: e.timeZone,
     accessExpiry: dateString(e.accessExpiry)!,
     accessKey: e.accessKey,
@@ -115,6 +113,22 @@ const myEnrollment = cache(async (eventId: string) => {
 
 export async function getMyEvents(): Promise<MyEvent[]> {
   const me = await requireUser();
+  // Staff use this page as the attendee view: every event, with nothing unread.
+  if (me.role === "staff") {
+    const all = await db.select().from(events).orderBy(asc(events.startDate));
+    const list = all.map((e) => ({
+      id: e.id,
+      name: e.name,
+      startDate: dateString(e.startDate)!,
+      endDate: dateString(e.endDate)!,
+      location: e.location,
+      bannerUrl: opt(e.bannerUrl),
+      readOnly: todayIn(e.timeZone) > dateString(e.accessExpiry)!,
+      unread: 0,
+      alum: false,
+    }));
+    return [...list.filter((e) => !e.readOnly), ...list.filter((e) => e.readOnly).reverse()];
+  }
   const rows = await db
     .select({ e: events, individualExpiry: enrollments.individualExpiry, alumAt: enrollments.alumAt })
     .from(enrollments)
@@ -365,7 +379,7 @@ export async function getAnnouncements(eventId: string): Promise<Announcement[]>
   return list;
 }
 
-/* ------------------------------ alumni ------------------------------ */
+/* ------------------------------- alums ------------------------------- */
 
 /** Programs each person completed: enrollments staff marked alum, not revoked, oldest first. */
 async function alumPrograms(userIds?: string[]) {
@@ -400,7 +414,7 @@ export async function getMyAlumProfile(): Promise<MyAlumProfile | null> {
   const me = await requireUser();
   const programs = (await alumPrograms([me.id])).get(me.id);
   if (!programs) return null;
-  const [saved] = await db.select().from(alumniProfiles).where(eq(alumniProfiles.userId, me.id)).limit(1);
+  const [saved] = await db.select().from(alumProfiles).where(eq(alumProfiles.userId, me.id)).limit(1);
   if (saved) {
     return {
       currentInstitution: saved.currentInstitution ?? "",
@@ -432,20 +446,20 @@ export async function getMyAlumProfile(): Promise<MyAlumProfile | null> {
 }
 
 /**
- * The alumni directory, for alums and staff only. Every alum is listed with
+ * The alum directory, for alums and staff only. Every alum is listed with
  * their name and programs; the rest is what they chose to add on their profile.
  * Deactivated accounts are left out.
  */
-export async function getAlumniDirectory(): Promise<AlumEntry[] | null> {
+export async function getAlumDirectory(): Promise<AlumEntry[] | null> {
   const me = await requireUser();
   if (me.role !== "staff" && !(await amIAlum())) return null;
   const programs = await alumPrograms();
   const ids = [...programs.keys()];
   if (!ids.length) return [];
   const rows = await db
-    .select({ id: user.id, name: user.name, banned: user.banned, p: alumniProfiles })
+    .select({ id: user.id, name: user.name, banned: user.banned, p: alumProfiles })
     .from(user)
-    .leftJoin(alumniProfiles, eq(alumniProfiles.userId, user.id))
+    .leftJoin(alumProfiles, eq(alumProfiles.userId, user.id))
     .where(inArray(user.id, ids));
   return rows
     .filter((r) => !r.banned)
@@ -470,7 +484,7 @@ export async function requireStaffPage(): Promise<void> {
 
 export async function getStaffEvents(): Promise<EventSummary[]> {
   await requireStaff();
-  const [rows, { groupMeCleanupDays }] = await Promise.all([
+  const [rows] = await Promise.all([
     db
       .select({
         e: events,
@@ -480,11 +494,10 @@ export async function getStaffEvents(): Promise<EventSummary[]> {
       .from(events)
       .leftJoin(user, eq(user.id, events.createdBy))
       .orderBy(desc(events.startDate)),
-    getSettings(),
   ]);
   return rows.map(({ e, creator, attendees }) => {
     const ev = toHersEvent(e, creator);
-    const cleanupDate = addDays(ev.endDate, groupMeCleanupDays);
+    const cleanupDate = addDays(ev.endDate, e.groupMeCleanupDays);
     return {
       ...ev,
       attendeeCount: Number(attendees),
@@ -498,8 +511,7 @@ export async function getGroupMeCleanup(eventId: string): Promise<GroupMeCleanup
   if (!isUuid(eventId)) return null;
   const [e] = await db.select().from(events).where(eq(events.id, eventId)).limit(1);
   if (!e) return null;
-  const { groupMeCleanupDays } = await getSettings();
-  const dueDate = addDays(dateString(e.endDate)!, groupMeCleanupDays);
+  const dueDate = addDays(dateString(e.endDate)!, e.groupMeCleanupDays);
   return { due: !e.groupMeClosedAt && todayIn(e.timeZone) >= dueDate, closedAt: e.groupMeClosedAt ? iso(e.groupMeClosedAt) : undefined, dueDate };
 }
 
@@ -732,7 +744,7 @@ function accountQuery() {
 
 type AccountRow = Awaited<ReturnType<typeof accountQuery>>[number];
 
-function personStatus(u: Pick<AccountRow, "banned" | "passwordCleared">): PersonStatus {
+function personStatus(u: Pick<AccountRow, "banned" | "passwordCleared">): Exclude<PersonStatus, "No account"> {
   if (u.banned) return "Deactivated";
   return u.passwordCleared ? "Password cleared" : "Active";
 }
@@ -761,50 +773,97 @@ export async function getStaffRows(): Promise<StaffRow[]> {
   ];
 }
 
-async function toPeople(rows: AccountRow[]): Promise<PersonAccount[]> {
-  if (!rows.length) return [];
-  const ids = rows.map((r) => r.id);
-  const ens = await db
-    .select({ userId: enrollments.userId, status: enrollments.status, individualExpiry: enrollments.individualExpiry, alumAt: enrollments.alumAt, e: events })
-    .from(enrollments)
-    .innerJoin(events, eq(events.id, enrollments.eventId))
-    .where(inArray(enrollments.userId, ids))
-    .orderBy(desc(events.startDate));
-  return rows.map((u) => ({
-    id: u.id,
-    name: u.name,
-    email: u.email,
-    role: u.role === "staff" ? "staff" : "attendee",
-    status: personStatus(u),
-    createdAt: iso(u.createdAt),
-    enrollments: ens
-      .filter((x) => x.userId === u.id)
-      .map((x) => {
-        const expiry = dateString(x.individualExpiry) ?? dateString(x.e.accessExpiry)!;
-        const expired = x.status === "active" && todayIn(x.e.timeZone) > expiry;
-        return { eventId: x.e.id, eventName: x.e.name, status: expired ? "expired" : x.status, alum: !!x.alumAt };
-      }),
-  }));
+function enrollmentState(x: { id: string; status: "invited" | "active" | "revoked"; individualExpiry: string | null; alumAt: Date | null; e: EventRow }) {
+  const expiry = dateString(x.individualExpiry) ?? dateString(x.e.accessExpiry)!;
+  const expired = x.status === "active" && todayIn(x.e.timeZone) > expiry;
+  return { enrollmentId: x.id, eventId: x.e.id, eventName: x.e.name, status: expired ? ("expired" as const) : x.status, alum: !!x.alumAt && x.status !== "revoked" };
 }
 
-export async function searchPeople(query: string): Promise<PersonAccount[]> {
-  await requireStaff();
-  const q = query.trim();
-  if (!q) return [];
-  const pattern = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-  const rows = await accountQuery()
-    .where(or(ilike(user.name, pattern), ilike(user.email, pattern)))
-    .orderBy(asc(user.name))
-    .limit(50);
-  return toPeople(rows);
+function toAlumDetails(a: typeof alumProfiles.$inferSelect | undefined): PersonAccount["alumDetails"] {
+  if (!a) return undefined;
+  return { currentInstitution: opt(a.currentInstitution), cohortYear: a.cohortYear ?? undefined, cohortInstitution: opt(a.cohortInstitution), contactEmail: opt(a.contactEmail) };
 }
 
-export async function getPerson(userId: string): Promise<PersonAccount | null> {
+/** Every event, newest first, for "Add to an event" on the People page. */
+export async function getEventOptions(): Promise<EventOption[]> {
   await requireStaff();
-  if (!isUuid(userId)) return null;
-  const [row] = await accountQuery().where(eq(user.id, userId)).limit(1);
-  if (!row) return null;
-  return (await toPeople([row]))[0];
+  const rows = await db.select({ id: events.id, name: events.name, startDate: events.startDate }).from(events).orderBy(desc(events.startDate));
+  return rows.map((r) => ({ id: r.id, name: r.name, startDate: dateString(r.startDate)! }));
+}
+
+/**
+ * Everyone, for the People page: every account (staff and attendees), plus
+ * people on a guest list who never made an account, grouped by email. Alum
+ * details are included, so People is also the staff view of alums.
+ */
+export async function getAllPeople(): Promise<PersonAccount[]> {
+  const me = await requireStaff();
+  const [accounts, ens, alumRows] = await Promise.all([
+    accountQuery().orderBy(asc(user.name)),
+    db
+      .select({
+        id: enrollments.id, userId: enrollments.userId, email: enrollments.invitedEmail, displayName: enrollments.displayName,
+        organization: enrollments.organization, title: enrollments.title, linkedin: enrollments.linkedin, status: enrollments.status, individualExpiry: enrollments.individualExpiry,
+        alumAt: enrollments.alumAt, e: events,
+      })
+      .from(enrollments)
+      .innerJoin(events, eq(events.id, enrollments.eventId))
+      .orderBy(desc(events.startDate)),
+    db.select().from(alumProfiles),
+  ]);
+
+  const people: PersonAccount[] = accounts.map((u) => {
+    const mine = ens.filter((x) => x.userId === u.id);
+    const a = alumRows.find((r) => r.userId === u.id);
+    const list = mine.map(enrollmentState);
+    const latest = mine.find((x) => x.status !== "revoked") ?? mine[0];
+    return {
+      id: u.id,
+      hasAccount: true,
+      isMe: u.id === me.id,
+      name: u.name,
+      email: u.email,
+      role: u.role === "staff" ? "staff" : "attendee",
+      status: personStatus(u),
+      createdAt: iso(u.createdAt),
+      organization: opt(latest?.organization),
+      title: opt(latest?.title),
+      linkedin: opt(latest?.linkedin),
+      enrollments: list,
+      alum: list.some((e) => e.alum),
+      alumDetails: toAlumDetails(a),
+    };
+  });
+
+  // Guest-list entries with no account. If the email already belongs to an account (invited
+  // to a new event but hasn't entered its key yet), it's shown under that account.
+  const byEmail = new Map(people.map((p) => [p.email.toLowerCase(), p]));
+  const guests = new Map<string, typeof ens>();
+  for (const x of ens) {
+    if (x.userId) continue;
+    const owner = byEmail.get(x.email);
+    if (owner) owner.enrollments.push(enrollmentState(x));
+    else guests.set(x.email, [...(guests.get(x.email) ?? []), x]);
+  }
+  for (const [email, rows] of guests) {
+    const list = rows.map(enrollmentState);
+    const latest = rows.find((x) => x.status !== "revoked") ?? rows[0];
+    people.push({
+      id: `guest:${email}`,
+      hasAccount: false,
+      name: latest.displayName,
+      email,
+      role: "attendee",
+      status: "No account",
+      organization: opt(latest.organization),
+      title: opt(latest.title),
+      linkedin: opt(latest.linkedin),
+      enrollments: list,
+      alum: list.some((e) => e.alum),
+      alumDetails: toAlumDetails(alumRows.find((r) => !r.userId && r.guestEmail === email)),
+    });
+  }
+  return people.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 }
 
 /** A staff sign-up link that is still usable (public: the sign-up page reads it). */

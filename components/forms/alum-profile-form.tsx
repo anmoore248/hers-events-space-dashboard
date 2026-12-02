@@ -15,7 +15,7 @@ import { alumProfileSchema } from "@/lib/schemas";
 type In = z.input<typeof alumProfileSchema>;
 type Out = z.output<typeof alumProfileSchema>;
 
-/** What an alum shows in the alumni directory. Always editable, even after every program has ended. */
+/** What an alum shows in the alum directory. Always editable, even after every program has ended. */
 export function AlumProfileForm({ defaultValues }: { defaultValues: In }) {
   const [saved, setSaved] = React.useState(false);
   const { run, pending, error } = useAction();
@@ -54,7 +54,7 @@ export function AlumProfileForm({ defaultValues }: { defaultValues: In }) {
         <FormError message={error} />
         <div className="flex items-center gap-3">
           <Button type="submit">{pending ? "Saving…" : "Save alum details"}</Button>
-          <span aria-live="polite" className="text-xs text-muted-foreground">{saved && "Saved to the alumni directory."}</span>
+          <span aria-live="polite" className="text-xs text-muted-foreground">{saved && "Saved to the alum directory."}</span>
         </div>
       </fieldset>
     </form>

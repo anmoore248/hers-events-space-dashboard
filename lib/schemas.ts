@@ -74,6 +74,8 @@ export const eventSchema = z
     location: z.string().optional(),
     virtualDetails: z.string().optional(),
     bannerUrl: z.union([z.literal(""), z.url({ protocol: /^https$/, error: "Enter the full image link, starting with https://" })]).optional(),
+    staffGroupMeUrl: z.union([z.literal(""), z.url({ protocol: /^https?$/, error: "Enter the full GroupMe link." })]).optional(),
+    groupMeCleanupDays: z.coerce.number<string | number>().int("Use a whole number of days.").min(1, "At least 1 day.").max(365, "At most 365 days.").optional(),
   })
   .refine((d) => !d.startDate || !d.endDate || d.endDate >= d.startDate, {
     path: ["endDate"],
@@ -134,13 +136,14 @@ export const alumProfileSchema = z.object({
   contactEmail: z.union([z.literal(""), email("Enter a valid email.")]),
 });
 
+/** Staff putting an existing person on another event's guest list (People page). */
+export const addToEventSchema = z.object({ eventId: z.uuid("Choose an event.") });
+
 /** Staff marking attendees as alums (or undoing it). */
 export const markAlumsSchema = z.object({ enrollmentIds: z.array(z.uuid()).min(1, "Choose at least one attendee."), alum: z.boolean() });
 
 export const settingsSchema = z.object({
-  messageStaffGroupMe: z.union([z.literal(""), z.url({ protocol: /^https?$/, error: "Enter the full GroupMe link." })]),
   helpEmail: email(),
-  groupMeCleanupDays: z.coerce.number().int().min(1).max(365),
 });
 
 /** One row of the attendee CSV (Appendix A). */
@@ -191,6 +194,7 @@ export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
 export type AddEventInput = z.input<typeof addEventSchema>;
 export type ProfileInput = z.input<typeof profileSchema>;
 export type AlumProfileInput = z.input<typeof alumProfileSchema>;
+export type AddToEventInput = z.input<typeof addToEventSchema>;
 export type EventInput = z.input<typeof eventSchema>;
 export type SessionInput = z.input<typeof sessionWithSpeakersSchema>;
 export type SpeakerInput = z.input<typeof speakerSchema>;

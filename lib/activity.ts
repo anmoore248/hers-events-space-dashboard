@@ -22,6 +22,12 @@ export const ACTIONS = {
   groupMeClosed: "GroupMe groups closed",
   alumsMarked: "Marked as alums",
   alumsUnmarked: "Alum status removed",
+  alumDetailsEdited: "Alum details edited",
+  personEdited: "Person details edited",
+  personCreated: "Person added",
+  personDeleted: "Person deleted",
+  addedToEvent: "Added to event",
+  attendeeDeleted: "Removed from guest list",
 } as const;
 
 export async function logActivity(entry: { actorId: string | null; action: string; details?: string; eventId?: string | null }) {

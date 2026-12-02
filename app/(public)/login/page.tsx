@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LoginForm } from "@/components/forms/login-form";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Sign In" };
 
 export default function LoginPage() {
   return (
     <>
-      <h1 className="mb-6 text-2xl font-bold text-primary">Sign in</h1>
+      <h1 className="mb-6 text-2xl font-bold text-primary">Sign In</h1>
       <LoginForm />
       <div className="mt-4 flex flex-wrap justify-between gap-2 text-xs">
         <Link href="/forgot-password" className="text-primary underline">

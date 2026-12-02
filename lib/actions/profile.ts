@@ -2,7 +2,7 @@
 
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { alumniProfiles, enrollments, events } from "@/lib/db/schema";
+import { alumProfiles, enrollments, events } from "@/lib/db/schema";
 import { authAdmin } from "@/lib/auth/admin";
 import { getCurrentUser } from "@/lib/auth/session";
 import { dateString, todayIn } from "@/lib/time";
@@ -55,6 +55,6 @@ export async function saveAlumProfile(values: AlumProfileInput): Promise<ActionR
     cohortInstitution: v.data.cohortInstitution || null,
     contactEmail: v.data.contactEmail || null,
   };
-  await db.insert(alumniProfiles).values({ userId: me.id, ...row }).onConflictDoUpdate({ target: alumniProfiles.userId, set: row });
+  await db.insert(alumProfiles).values({ userId: me.id, ...row, updatedBy: me.id }).onConflictDoUpdate({ target: alumProfiles.userId, set: { ...row, updatedBy: me.id } });
   return done();
 }

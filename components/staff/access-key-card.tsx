@@ -13,7 +13,7 @@ export function AccessKeyCard({ eventId, initialKey }: { eventId: string; initia
   return (
     <Card className="border-2 border-destructive">
       <CardHeader>
-        <CardTitle>Access key</CardTitle>
+        <CardTitle>Access Key</CardTitle>
         <p className="text-xs text-muted-foreground">Paste into the Salesforce invitation. Only works for emails on this event&rsquo;s guest list.</p>
       </CardHeader>
       <CardContent className="grid gap-3">

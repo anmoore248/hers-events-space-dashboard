@@ -45,7 +45,7 @@ export default async function EventHomePage({ params }: { params: Promise<{ even
       <div className="grid items-start gap-5 md:grid-cols-[3fr_2fr]">
         <div className="grid gap-5">
           <Card>
-            <CardHeader><CardTitle>Up next</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Up Next</CardTitle></CardHeader>
             <CardContent className="grid gap-4">
               {upNext.length === 0 ? (
                 <p className="text-sm text-muted-foreground">There are no upcoming sessions at this time.</p>
@@ -75,7 +75,7 @@ export default async function EventHomePage({ params }: { params: Promise<{ even
 
           {(event.description || event.location || event.virtualDetails) && (
             <Card>
-              <CardHeader><CardTitle>About this event</CardTitle></CardHeader>
+              <CardHeader><CardTitle>About This Event</CardTitle></CardHeader>
               <CardContent className="grid gap-3 text-sm leading-relaxed">
                 {event.description.split(/\n\s*\n/).filter(Boolean).map((p, i) => <p key={i} className="whitespace-pre-line">{p}</p>)}
                 {(event.location || event.virtualDetails) && (
@@ -98,7 +98,7 @@ export default async function EventHomePage({ params }: { params: Promise<{ even
 
         <div className="grid gap-5">
           <Card>
-            <CardHeader><CardTitle>Event links</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Event Links</CardTitle></CardHeader>
             <CardContent className="grid gap-2">
               {links.length === 0 && laterLinks.length === 0 && (
                 <p className="text-sm text-muted-foreground">There are no links for this event yet.</p>
@@ -122,7 +122,7 @@ export default async function EventHomePage({ params }: { params: Promise<{ even
 
           {mySubcommittees.length > 0 && (
             <Card>
-              <CardHeader><CardTitle>My subcommittees</CardTitle></CardHeader>
+              <CardHeader><CardTitle>My Subcommittees</CardTitle></CardHeader>
               <CardContent className="grid gap-3">
                 {mySubcommittees.map((s) => (
                   <div key={s.id} className="flex items-center justify-between gap-3">
@@ -141,9 +141,9 @@ export default async function EventHomePage({ params }: { params: Promise<{ even
           <Card className="bg-hers-panel">
             <CardHeader><CardTitle>Questions?</CardTitle></CardHeader>
             <CardContent className="grid gap-2">
-              {settings.messageStaffGroupMe && (
+              {event.staffGroupMeUrl && (
                 <Button asChild className="w-full">
-                  <a href={settings.messageStaffGroupMe} target="_blank" rel="noreferrer" className="no-underline">
+                  <a href={event.staffGroupMeUrl} target="_blank" rel="noreferrer" className="no-underline">
                     Message HERS staff (GroupMe)
                   </a>
                 </Button>

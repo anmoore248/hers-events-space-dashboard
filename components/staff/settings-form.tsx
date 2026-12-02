@@ -27,14 +27,8 @@ export function SettingsForm({ defaultValues, lastChanged }: { defaultValues: In
 
   return (
     <form noValidate className="grid gap-4" onChange={() => setSaved(false)} onSubmit={onSubmit}>
-      <FormField label="“Message HERS staff” GroupMe link" htmlFor="gm" hint="Shown on every event home page. Use the shared HERS GroupMe account." error={errors.messageStaffGroupMe?.message}>
-        <Input id="gm" placeholder="https://groupme.com/…" {...register("messageStaffGroupMe")} />
-      </FormField>
       <FormField label="Help email" htmlFor="help" hint="Used on the Forgot password, Profile and Account pages." error={errors.helpEmail?.message}>
         <Input id="help" type="email" {...register("helpEmail")} />
-      </FormField>
-      <FormField label="GroupMe cleanup reminder (days after event ends)" htmlFor="days" error={errors.groupMeCleanupDays?.message}>
-        <Input id="days" type="number" min={1} className="w-28" {...register("groupMeCleanupDays")} />
       </FormField>
       <FormError message={error} />
       <div className="flex flex-wrap items-center gap-3">

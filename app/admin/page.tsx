@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Eye, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,7 +9,7 @@ import { EventsTable } from "@/components/staff/events-table";
 import { getRecentActivity, getStaffEvents, requireStaffPage } from "@/lib/data";
 import { formatRelative } from "@/lib/format";
 
-export const metadata: Metadata = { title: "Staff dashboard" };
+export const metadata: Metadata = { title: "Staff Dashboard" };
 
 export default async function StaffDashboard() {
   await requireStaffPage();
@@ -19,9 +19,14 @@ export default async function StaffDashboard() {
       <PageTitle
         title="Dashboard"
         action={
-          <Button asChild>
-            <Link href="/admin/events/new" className="no-underline"><Plus /> New event</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link href="/dashboard" className="no-underline"><Eye /> View as Attendee</Link>
+            </Button>
+            <Button asChild>
+              <Link href="/admin/events/new" className="no-underline"><Plus /> New Event</Link>
+            </Button>
+          </div>
         }
       />
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_20rem]">

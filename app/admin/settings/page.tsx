@@ -13,11 +13,11 @@ export default async function SettingsPage() {
   const lastChanged = s.updatedByName && s.updatedAt ? `${s.updatedByName} · ${formatDate(s.updatedAt)}` : undefined;
   return (
     <div className="max-w-2xl">
-      <PageTitle title="Settings" description="Organization-wide values shown across the platform." />
+      <PageTitle title="Settings" description="Organization-wide values. The staff GroupMe link and GroupMe cleanup reminder are set per event, on each event's Details tab." />
       <Card>
         <CardContent className="pt-5">
           <SettingsForm
-            defaultValues={{ messageStaffGroupMe: s.messageStaffGroupMe, helpEmail: s.helpEmail, groupMeCleanupDays: s.groupMeCleanupDays }}
+            defaultValues={{ helpEmail: s.helpEmail }}
             lastChanged={lastChanged}
           />
         </CardContent>

@@ -17,6 +17,7 @@ import { FormError } from "@/components/form-error";
 import { FormField } from "@/components/form-field";
 import { useAction } from "@/hooks/use-action";
 import { addAttendee, restoreEnrollment, revokeEnrollment, setAlumStatus, updateAttendee } from "@/lib/actions/attendees";
+import { deleteEnrollment } from "@/lib/actions/people-records";
 import { addAttendeeSchema, attendeeSchema, type AddAttendeeInput, type AttendeeInput } from "@/lib/schemas";
 import type { Enrollment, Subcommittee } from "@/lib/types";
 
@@ -50,7 +51,7 @@ function EditAttendeeDialog({
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-2xl">
-        <DialogHeader><DialogTitle>Edit attendee — {enrollment.displayName}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Edit Attendee — {enrollment.displayName}</DialogTitle></DialogHeader>
         <form id="attendee-form" noValidate className="grid gap-4 sm:grid-cols-2" onSubmit={onSubmit}>
           <FormField label="Display name" required htmlFor="a-name" error={errors.displayName?.message}>
             <Input id="a-name" {...form.register("displayName")} />
@@ -59,7 +60,7 @@ function EditAttendeeDialog({
             label="Invitation email"
             htmlFor="a-email"
             error={errors.email?.message}
-            hint={enrollment.userId ? "Signed up: change the login email from People." : "Must match the address the attendee signs up with."}
+            hint={enrollment.userId ? "Signed up: change the login email from the Directory." : "Must match the address the attendee signs up with."}
           >
             <Input id="a-email" type="email" disabled={!!enrollment.userId} {...form.register("email")} />
           </FormField>
@@ -119,7 +120,7 @@ function AddAttendeeDialog({ eventId }: { eventId: string }) {
       <Button variant="outline" onClick={() => { setError(null); setOpen(true); }}><Plus /> Add one</Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Add an attendee</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Add an Attendee</DialogTitle></DialogHeader>
           <form id="add-attendee-form" noValidate className="grid gap-4" onSubmit={onSubmit}>
             <FormField label="Email" required htmlFor="n-email" error={errors.email?.message} hint="The same address used in Salesforce.">
               <Input id="n-email" type="email" {...form.register("email")} />
@@ -228,7 +229,7 @@ export function AttendeesManager({ eventId, enrollments, subcommittees }: { even
             <AlumBar eventId={eventId} selected={selected} enrollments={enrollments} onDone={() => setSelected([])} />
           ) : (
             <p className="mb-3 text-xs text-muted-foreground">
-              Near the end of the program, tick the people who completed it and mark them as alums. Alums can see the alumni directory.
+              Near the end of the program, tick the people who completed it and mark them as alums. Alums can see the alum directory; edit their alum details in the Directory.
             </p>
           )}
 
@@ -288,6 +289,20 @@ export function AttendeesManager({ eventId, enrollments, subcommittees }: { even
                     onConfirm={() => restoreEnrollment(eventId, r.id)}
                   />
                 )}
+                <ConfirmButton
+                  label="Delete"
+                  title={`Delete ${r.displayName} from this event?`}
+                  confirmLabel="Delete permanently"
+                  destructive
+                  variant="destructive"
+                  description={
+                    <>
+                      <p>Removes them from this guest list with their check-ins and subcommittee places. This can&rsquo;t be undone.</p>
+                      <p>Use <strong>Revoke</strong> instead to keep their attendance history.{r.userId ? " Their account itself is kept." : ""}</p>
+                    </>
+                  }
+                  onConfirm={() => deleteEnrollment(eventId, r.id)}
+                />
               </li>
             ))}
             {shown.length === 0 && <li className="p-6 text-sm text-muted-foreground">No attendees match these filters.</li>}

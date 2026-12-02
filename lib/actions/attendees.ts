@@ -1,8 +1,8 @@
 "use server";
 
-import { and, eq, inArray, ne } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { atomic, db } from "@/lib/db";
-import { enrollments, events, subcommitteeMembers, subcommittees, user } from "@/lib/db/schema";
+import { alumProfiles, enrollments, events, subcommitteeMembers, subcommittees, user } from "@/lib/db/schema";
 import { ACTIONS, activityInsert, logActivity } from "@/lib/activity";
 import { buildImportPreview, unknownSubcommittees } from "@/lib/import";
 import type { ActionResult } from "@/lib/action-result";
@@ -87,11 +87,12 @@ export async function importAttendees(eventId: string, csvText: string, mapping:
 }
 
 export async function addAttendee(eventId: string, values: AddAttendeeInput): Promise<ActionResult> {
-  if (!(await staffOnly())) return fail(NOT_STAFF);
+  const me = await staffOnly();
+  if (!me) return fail(NOT_STAFF);
   if (!isUuid(eventId)) return fail(NOT_FOUND);
   const v = parse(addAttendeeSchema, values);
   if ("error" in v) return fail(v.error);
-  const [event] = await db.select({ id: events.id }).from(events).where(eq(events.id, eventId)).limit(1);
+  const [event] = await db.select({ id: events.id, name: events.name }).from(events).where(eq(events.id, eventId)).limit(1);
   if (!event) return fail(NOT_FOUND);
   const [dupe] = await db.select({ id: enrollments.id }).from(enrollments).where(and(eq(enrollments.eventId, eventId), eq(enrollments.invitedEmail, v.data.email))).limit(1);
   if (dupe) return fail(`${v.data.email} is already on this event's guest list.`);
@@ -102,6 +103,7 @@ export async function addAttendee(eventId: string, values: AddAttendeeInput): Pr
     title: v.data.title || null,
     organization: v.data.organization || null,
   });
+  await logActivity({ actorId: me.id, action: ACTIONS.personCreated, details: `${v.data.displayName} (${v.data.email}) to ${event.name}`, eventId });
   return done();
 }
 
@@ -142,6 +144,22 @@ export async function updateAttendee(eventId: string, enrollmentId: string, valu
         })
         .where(eq(enrollments.id, enrollmentId)),
       db.delete(subcommitteeMembers).where(eq(subcommitteeMembers.enrollmentId, enrollmentId)),
+      // A guest's alum details follow their corrected email (if no other event still uses the old one).
+      ...(email !== en.invitedEmail && !en.userId
+        ? [
+            db
+              .update(alumProfiles)
+              .set({ guestEmail: email })
+              .where(
+                and(
+                  eq(alumProfiles.guestEmail, en.invitedEmail),
+                  isNull(alumProfiles.userId),
+                  sql`not exists (select 1 from ${enrollments} o where o.invited_email = ${en.invitedEmail} and o.user_id is null and o.id <> ${enrollmentId})`,
+                  sql`not exists (select 1 from ${alumProfiles} t where t.guest_email = ${email})`,
+                ),
+              ),
+          ]
+        : []),
       ...(subIds.length ? [db.insert(subcommitteeMembers).values(subIds.map((subcommitteeId) => ({ subcommitteeId, enrollmentId })))] : []),
     ]);
   } catch (err) {
@@ -185,7 +203,7 @@ export async function restoreEnrollment(eventId: string, enrollmentId: string) {
 
 /**
  * Staff mark people as alums near the end of a program, or undo it. Revoked
- * enrollments are skipped. Alums get the alumni directory and alum profile fields.
+ * enrollments are skipped. Alums get the alum directory and alum profile fields.
  */
 export async function setAlumStatus(eventId: string, enrollmentIds: string[], alum: boolean): Promise<ActionResult<{ changed: number }>> {
   const me = await staffOnly();

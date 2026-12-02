@@ -4,75 +4,73 @@ import { Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
-import { EventBanner } from "@/components/event-banner";
-import { getMyEvents } from "@/lib/data";
-import { formatDateRange } from "@/lib/format";
+import { EventCard } from "@/components/event-card";
+import { getCurrentUser, getMyEvents } from "@/lib/data";
 import type { MyEvent } from "@/lib/types";
 
-export const metadata: Metadata = { title: "My events" };
+export const metadata: Metadata = { title: "My Events" };
 
-function EventCard({ event }: { event: MyEvent }) {
-  const dates = formatDateRange(event.startDate, event.endDate);
+function Card({ event }: { event: MyEvent }) {
   return (
-    <Link
+    <EventCard
       href={`/events/${event.id}`}
-      className="group block rounded-lg border bg-card p-3 no-underline shadow-xs hover:border-hers-blue-light focus-visible:border-primary"
-    >
-      <EventBanner
-        url={event.bannerUrl}
-        className="h-20 rounded-md"
-        fallback={
-          <div className="flex h-20 items-end rounded-md bg-hers-panel px-4 pb-3">
-            <span className="text-xs font-semibold text-primary/70">{dates}</span>
-          </div>
-        }
-      />
-      <div className="px-2 pb-1 pt-3">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="text-base font-bold text-primary group-hover:underline">{event.name}</h3>
-          {event.unread > 0 && !event.readOnly && <Badge variant="coral">{event.unread} unread</Badge>}
-        </div>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {[dates, event.location].filter(Boolean).join(" · ")}
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Badge variant={event.readOnly ? "muted" : "default"}>
-            {event.readOnly ? "Past · view only" : "Active"}
-          </Badge>
+      name={event.name}
+      startDate={event.startDate}
+      endDate={event.endDate}
+      location={event.location}
+      bannerUrl={event.bannerUrl}
+      corner={event.unread > 0 && !event.readOnly ? <Badge variant="coral">{event.unread} unread</Badge> : undefined}
+      badges={
+        <>
+          <Badge variant={event.readOnly ? "muted" : "default"}>{event.readOnly ? "Past · view only" : "Active"}</Badge>
           {event.alum && <Badge variant="solid">HERS alum</Badge>}
-        </div>
-      </div>
-    </Link>
+        </>
+      }
+    />
   );
 }
 
+/**
+ * The attendee's home page. Staff land here from "View as Attendee" and see
+ * every event, laid out exactly as attendees see their own.
+ */
 export default async function DashboardPage() {
-  const events = await getMyEvents();
+  const [me, events] = await Promise.all([getCurrentUser(), getMyEvents()]);
+  const staff = me?.role === "staff";
   const current = events.filter((e) => !e.readOnly);
   const past = events.filter((e) => e.readOnly);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold text-primary">My events</h1>
-        <Button asChild>
-          <Link href="/dashboard/add-event" className="no-underline">
-            <Plus /> Add an event
-          </Link>
-        </Button>
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-primary">My Events</h1>
+          {staff && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              As staff you see every event here. Each attendee sees only the events they&rsquo;re on the guest list for.
+            </p>
+          )}
+        </div>
+        {!staff && (
+          <Button asChild>
+            <Link href="/dashboard/add-event" className="no-underline">
+              <Plus /> Add an Event
+            </Link>
+          </Button>
+        )}
       </div>
 
       {events.length === 0 ? (
         <EmptyState title="There are no events at this time.">
-          When you receive a HERS invitation, select &ldquo;Add an event&rdquo; and enter the access key from that email.
+          {staff ? "Create an event from the staff pages first." : <>When you receive a HERS invitation, select &ldquo;Add an Event&rdquo; and enter the access key from that email.</>}
         </EmptyState>
       ) : (
         <>
           <section aria-labelledby="current-heading" className="mb-8">
-            <h2 id="current-heading" className="mb-3 text-sm font-bold text-primary">Current &amp; upcoming</h2>
+            <h2 id="current-heading" className="mb-3 text-sm font-bold text-primary">Current &amp; Upcoming</h2>
             {current.length ? (
-              <div className="grid gap-4 sm:grid-cols-2">
-                {current.map((e) => <EventCard key={e.id} event={e} />)}
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {current.map((e) => <Card key={e.id} event={e} />)}
               </div>
             ) : (
               <EmptyState title="There are no current or upcoming events." />
@@ -81,12 +79,12 @@ export default async function DashboardPage() {
 
           {past.length > 0 && (
             <section aria-labelledby="past-heading">
-              <h2 id="past-heading" className="mb-1 text-sm font-bold text-primary">My past programs</h2>
+              <h2 id="past-heading" className="mb-1 text-sm font-bold text-primary">My Past Programs</h2>
               <p className="mb-3 text-xs text-muted-foreground">
                 Every HERS program you&rsquo;ve been part of. You can still open the agenda, speakers and announcements.
               </p>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {past.map((e) => <EventCard key={e.id} event={e} />)}
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {past.map((e) => <Card key={e.id} event={e} />)}
               </div>
             </section>
           )}

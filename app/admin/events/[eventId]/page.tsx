@@ -15,7 +15,7 @@ export default async function EventDetailsPage({ params }: { params: Promise<{ e
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
       <Card>
-        <CardHeader><CardTitle>Event details</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Event Details</CardTitle></CardHeader>
         <CardContent>
           <EventForm
             mode="edit"
@@ -24,6 +24,8 @@ export default async function EventDetailsPage({ params }: { params: Promise<{ e
               name: e.name, description: e.description, startDate: e.startDate, endDate: e.endDate,
               timeZone: e.timeZone, accessExpiry: e.accessExpiry, location: e.location, virtualDetails: e.virtualDetails ?? "",
               bannerUrl: e.bannerUrl ?? "",
+              staffGroupMeUrl: e.staffGroupMeUrl ?? "",
+              groupMeCleanupDays: e.groupMeCleanupDays,
             }}
           />
         </CardContent>
@@ -32,7 +34,7 @@ export default async function EventDetailsPage({ params }: { params: Promise<{ e
         {cleanup?.due && <GroupMeCleanupCard eventId={e.id} dueDate={cleanup.dueDate} />}
         <AccessKeyCard eventId={e.id} initialKey={e.accessKey} />
         <Card>
-          <CardHeader><CardTitle>At a glance</CardTitle></CardHeader>
+          <CardHeader><CardTitle>At a Glance</CardTitle></CardHeader>
           <CardContent className="grid gap-1.5 text-xs">
             <p>{stats.invited + stats.signedUp} on the guest list · {stats.signedUp} signed up · {stats.invited} not yet</p>
             <p>

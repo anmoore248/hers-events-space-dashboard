@@ -39,6 +39,8 @@ function clean(v: ReturnType<typeof eventSchema.parse>) {
     location: (v.location ?? "").trim(),
     virtualDetails: v.virtualDetails?.trim() || null,
     bannerUrl: v.bannerUrl?.trim() || null,
+    staffGroupMeUrl: v.staffGroupMeUrl?.trim() || null,
+    groupMeCleanupDays: v.groupMeCleanupDays ?? 30,
   };
 }
 

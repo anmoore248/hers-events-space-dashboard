@@ -69,7 +69,7 @@ export async function changeEmail(userId: string, newEmail: string): Promise<Act
       .where(and(eq(enrollments.userId, clash.id), ne(enrollments.status, "revoked")));
     const list = evs.length ? evs.map((e) => e.name).join(", ") : "no events";
     return fail(
-      `${email} already belongs to ${clash.name} (${list}). Free up the address first: search for it on People, open that account and choose “Free up this email,” then try again.`,
+      `${email} already belongs to ${clash.name} (${list}). Free up the address first: search for it in the Directory, open that account and choose “Free up this email,” then try again.`,
     );
   }
   // Guest-list rows waiting for this address in the same events would clash too.

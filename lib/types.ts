@@ -15,9 +15,7 @@ export type EventStatus = "Upcoming" | "Active" | "Expired";
 export type CurrentUser = { id: string; name: string; email: string; role: Role };
 
 export type Settings = {
-  messageStaffGroupMe: string;
   helpEmail: string;
-  groupMeCleanupDays: number;
   updatedByName?: string;
   updatedAt?: string;
 };
@@ -31,6 +29,8 @@ export type HersEvent = {
   location: string;
   virtualDetails?: string;
   bannerUrl?: string;
+  staffGroupMeUrl?: string;
+  groupMeCleanupDays: number;
   timeZone: string; // IANA, e.g. America/New_York
   accessExpiry: string;
   accessKey: string;
@@ -166,19 +166,34 @@ export type StaffRow =
   | { kind: "staff"; id: string; name: string; email: string; status: "Active" | "Password cleared" | "Deactivated"; isMe: boolean }
   | { kind: "invite"; id: string; email: string; signUpUrl: string; invitedByName?: string; createdAt: string };
 
-export type PersonStatus = "Active" | "Password cleared" | "Deactivated";
+/** "No account": on a guest list but never signed up. They can still be checked in and marked alum. */
+export type PersonStatus = "Active" | "Password cleared" | "Deactivated" | "No account";
 
-export type PersonEnrollment = { eventId: string; eventName: string; status: EnrollmentStatus | "expired"; alum: boolean };
+export type PersonEnrollment = { enrollmentId: string; eventId: string; eventName: string; status: EnrollmentStatus | "expired"; alum: boolean };
 
 export type PersonAccount = {
+  /** The account id, or "guest:<email>" for someone on a guest list with no account. */
   id: string;
+  hasAccount: boolean;
+  /** The staff member looking at the People page. */
+  isMe?: boolean;
   name: string;
   email: string;
   role: Role;
   status: PersonStatus;
-  createdAt: string;
+  createdAt?: string;
+  organization?: string;
   enrollments: PersonEnrollment[];
+  alum: boolean;
+  /** Alum directory details, added by the alum on their profile or by staff. */
+  alumDetails?: { currentInstitution?: string; cohortYear?: number; cohortInstitution?: string; contactEmail?: string };
+  /** Event profile details from their most recent enrollment, for staff to edit. */
+  title?: string;
+  linkedin?: string;
 };
+
+/** An event staff can add someone to (People page). */
+export type EventOption = { id: string; name: string; startDate: string };
 
 export type CheckInPoint = { id: string; label: string; date?: string; checkedIn: number };
 
@@ -217,7 +232,7 @@ export type MyAlumProfile = {
   programs: AlumProgram[];
 };
 
-/** One row of the alumni directory. */
+/** One row of the alum directory. */
 export type AlumEntry = {
   userId: string;
   name: string;

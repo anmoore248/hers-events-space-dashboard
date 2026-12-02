@@ -6,7 +6,7 @@ import { auth } from "@/lib/auth";
 import { authAdmin } from "@/lib/auth/admin";
 import { getCurrentUser } from "@/lib/auth/session";
 import { db, atomic } from "@/lib/db";
-import { enrollments, events, members, staffInvites, user } from "@/lib/db/schema";
+import { alumProfiles, enrollments, events, members, staffInvites, user } from "@/lib/db/schema";
 import { getSettings } from "@/lib/data";
 import { ACTIONS, activityInsert } from "@/lib/activity";
 import { allow, blocked, clientIp, recordFailure, TOO_MANY } from "@/lib/rate-limit";
@@ -187,6 +187,8 @@ export async function completeSignUp(values: SignUpCompleteInput): Promise<Actio
       await createAccount({ email, password, name: match.enrollment.displayName }, (id) => [
         db.insert(members).values({ userId: id, role: "attendee" }),
         activate(id),
+        // Alum details staff entered before they had an account now belong to it.
+        db.update(alumProfiles).set({ userId: id, guestEmail: null }).where(and(eq(alumProfiles.guestEmail, email), isNull(alumProfiles.userId))),
       ]);
     }
     await startSession(email, password);

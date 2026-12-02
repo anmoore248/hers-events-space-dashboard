@@ -51,7 +51,7 @@ export function StaffAnnouncements({
     <div className="grid max-w-3xl gap-5">
       <h2 className="text-base font-bold text-primary">Announcements</h2>
       <Card ref={formRef}>
-        <CardHeader><CardTitle className="text-sm">{editingId ? "Edit announcement" : "Post an announcement"}</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-sm">{editingId ? "Edit Announcement" : "Post an Announcement"}</CardTitle></CardHeader>
         <CardContent>
           <form noValidate className="grid gap-4" onSubmit={onSubmit}>
             <FormField label="Title" required htmlFor="an-title" error={errors.title?.message}>

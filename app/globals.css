@@ -40,6 +40,9 @@
   --hers-blue-medium: #1f82cb;
   --hers-blue-light: #70a1d9;
   --hers-coral: #e5685c;
+  /* Deeper coral for text and fills: 5.9:1 on --hers-coral-tint, 6.6:1 with white text (WCAG AA). */
+  --hers-coral-dark: #a33a30;
+  --hers-coral-tint: #fdf0ee;
   --hers-panel: #e8f1fb;
   --hers-skeleton: #dce7f5;
 }
@@ -71,6 +74,8 @@
   --color-hers-blue-medium: var(--hers-blue-medium);
   --color-hers-blue-light: var(--hers-blue-light);
   --color-hers-coral: var(--hers-coral);
+  --color-hers-coral-dark: var(--hers-coral-dark);
+  --color-hers-coral-tint: var(--hers-coral-tint);
   --color-hers-panel: var(--hers-panel);
   --color-hers-skeleton: var(--hers-skeleton);
 

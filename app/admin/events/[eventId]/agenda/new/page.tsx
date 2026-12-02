@@ -18,7 +18,7 @@ export default async function NewSessionPage({
 
   return (
     <>
-      <Breadcrumb items={[{ label: "Agenda", href: `/admin/events/${eventId}/agenda` }, { label: "New session" }]} />
+      <Breadcrumb items={[{ label: "Agenda", href: `/admin/events/${eventId}/agenda` }, { label: "New Session" }]} />
       <SessionForm
         isNew
         eventId={eventId}

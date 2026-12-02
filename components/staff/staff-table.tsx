@@ -28,7 +28,7 @@ function InviteStaffDialog() {
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Invite staff</DialogTitle>
+          <DialogTitle>Invite Staff</DialogTitle>
           <DialogDescription>You&rsquo;ll get a one-time sign-up link to send from your own email.</DialogDescription>
         </DialogHeader>
         <form

@@ -4,13 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getSettings } from "@/lib/data";
 
-export const metadata: Metadata = { title: "Forgot password" };
+export const metadata: Metadata = { title: "Forgot Password" };
 
 export default async function ForgotPasswordPage() {
   const { helpEmail } = await getSettings();
   return (
     <>
-      <h1 className="mb-6 text-2xl font-bold text-primary">Forgot your password?</h1>
+      <h1 className="mb-6 text-2xl font-bold text-primary">Forgot Your Password?</h1>
       <Card>
         <CardContent className="grid gap-4 pt-5 text-sm leading-relaxed">
           <p>

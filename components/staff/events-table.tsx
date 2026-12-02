@@ -1,15 +1,16 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDateRange } from "@/lib/format";
+import { EmptyState } from "@/components/empty-state";
+import { EventCard } from "@/components/event-card";
+import { plural } from "@/lib/format";
 import type { EventSummary } from "@/lib/types";
 
 const filters = ["Current", "Past", "All"] as const;
 
+/** The staff dashboard's events, as cards with their banners. */
 export function EventsTable({ events }: { events: EventSummary[] }) {
   const [filter, setFilter] = React.useState<(typeof filters)[number]>("Current");
   const shown = events.filter((e) =>
@@ -28,41 +29,34 @@ export function EventsTable({ events }: { events: EventSummary[] }) {
           ))}
         </div>
       </div>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Event</TableHead>
-            <TableHead>Dates</TableHead>
-            <TableHead>Attendees</TableHead>
-            <TableHead>Status</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+      {shown.length === 0 ? (
+        <EmptyState
+          title={events.length === 0 ? "There are no events at this time." : `There are no ${filter.toLowerCase()} events at this time.`}
+        >
+          {events.length === 0 && <>Select &ldquo;+ New Event&rdquo; to create one.</>}
+        </EmptyState>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
           {shown.map((e) => (
-            <TableRow key={e.id}>
-              <TableCell>
-                <Link href={`/admin/events/${e.id}`} className="font-bold text-primary underline">{e.name}</Link>
-              </TableCell>
-              <TableCell className="whitespace-nowrap">{formatDateRange(e.startDate, e.endDate)}</TableCell>
-              <TableCell>{e.attendeeCount}</TableCell>
-              <TableCell>
-                {e.status === "Expired" && e.groupMeCleanupDue ? (
-                  <Badge variant="coral">Expired · GroupMe cleanup due</Badge>
-                ) : (
+            <EventCard
+              key={e.id}
+              href={`/admin/events/${e.id}`}
+              name={e.name}
+              startDate={e.startDate}
+              endDate={e.endDate}
+              location={e.location}
+              bannerUrl={e.bannerUrl}
+              badges={
+                <>
                   <Badge variant={e.status === "Expired" ? "muted" : "default"}>{e.status}</Badge>
-                )}
-              </TableCell>
-            </TableRow>
+                  <Badge variant="muted">{plural(e.attendeeCount, "attendee")}</Badge>
+                  {e.groupMeCleanupDue && <Badge variant="coral">GroupMe cleanup due</Badge>}
+                </>
+              }
+            />
           ))}
-          {shown.length === 0 && (
-            <TableRow>
-              <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                {events.length === 0 ? "There are no events at this time. Select “New event” to create one." : `There are no ${filter.toLowerCase()} events at this time.`}
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+        </div>
+      )}
     </section>
   );
 }

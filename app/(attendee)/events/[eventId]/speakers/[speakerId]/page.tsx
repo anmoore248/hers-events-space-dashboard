@@ -21,7 +21,7 @@ export default async function SpeakerPage({ params }: { params: Promise<{ eventI
 
   return (
     <div className="mx-auto max-w-2xl">
-      <Breadcrumb items={[{ label: "Speakers", href: `${base}/speakers` }, { label: speaker.name }]} />
+      <Breadcrumb items={[{ label: "Directory", href: `${base}/directory` }, { label: speaker.name }]} />
       <h2 className="text-2xl font-bold text-primary">{speaker.name}</h2>
       {(speaker.title || speaker.organization) && (
         <p className="mt-1 text-sm text-muted-foreground">{[speaker.title, speaker.organization].filter(Boolean).join(" · ")}</p>

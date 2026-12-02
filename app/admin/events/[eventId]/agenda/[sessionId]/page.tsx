@@ -13,7 +13,7 @@ export default async function EditSessionPage({ params }: { params: Promise<{ ev
 
   return (
     <>
-      <Breadcrumb items={[{ label: "Agenda", href: `/admin/events/${eventId}/agenda` }, { label: "Edit session" }]} />
+      <Breadcrumb items={[{ label: "Agenda", href: `/admin/events/${eventId}/agenda` }, { label: "Edit Session" }]} />
       <SessionForm
         isNew={false}
         eventId={eventId}

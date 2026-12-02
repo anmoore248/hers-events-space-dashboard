@@ -28,7 +28,7 @@ export function CheckInPoints({ eventId, points }: { eventId: string; points: Ch
 
   return (
     <div className="max-w-2xl">
-      <h2 className="text-base font-bold text-primary">Check-in points</h2>
+      <h2 className="text-base font-bold text-primary">Check-In Points</h2>
       <p className="mb-4 mt-2 text-sm text-muted-foreground">
         Most events only need &ldquo;Arrival.&rdquo; For programs that meet more than once, like the Weekend HLI, add one point per meeting (for example &ldquo;Month 1&rdquo; to &ldquo;Month 6&rdquo;).
       </p>

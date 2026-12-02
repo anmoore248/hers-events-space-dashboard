@@ -5,7 +5,7 @@ import { StaffSignUpForm } from "@/components/forms/staff-sign-up-form";
 import { getSettings, getStaffInvite } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 
-export const metadata: Metadata = { title: "Create your staff account" };
+export const metadata: Metadata = { title: "Create Your Staff Account" };
 
 export default async function StaffSignUpPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -15,7 +15,7 @@ export default async function StaffSignUpPage({ params }: { params: Promise<{ to
     const { helpEmail } = await getSettings();
     return (
       <>
-        <h1 className="mb-6 text-2xl font-bold text-primary">This link isn&rsquo;t valid</h1>
+        <h1 className="mb-6 text-2xl font-bold text-primary">This Link Isn&rsquo;t Valid</h1>
         <Card>
           <CardContent className="grid gap-3 pt-5 text-sm leading-relaxed">
             <p>The staff sign-up link has already been used, was cancelled, or was copied incompletely.</p>
@@ -29,7 +29,7 @@ export default async function StaffSignUpPage({ params }: { params: Promise<{ to
 
   return (
     <>
-      <h1 className="mb-2 text-2xl font-bold text-primary">{invite.existingName ? "Set your staff password" : "Create your staff account"}</h1>
+      <h1 className="mb-2 text-2xl font-bold text-primary">{invite.existingName ? "Set Your Staff Password" : "Create Your Staff Account"}</h1>
       <p className="mb-6 text-sm text-muted-foreground">
         {invite.existingName && "Choose a new password for your staff account. "}
         {invite.invitedByName ? `You were invited by ${invite.invitedByName} on ${formatDate(invite.createdAt)}.` : `Invited on ${formatDate(invite.createdAt)}.`}

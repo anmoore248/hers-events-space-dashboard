@@ -7,7 +7,7 @@ export default async function CheckInPointsPage({ params }: { params: Promise<{ 
   const { eventId } = await params;
   return (
     <>
-      <Breadcrumb items={[{ label: "Check-in", href: `/admin/events/${eventId}/check-in` }, { label: "Check-in points" }]} />
+      <Breadcrumb items={[{ label: "Check-In", href: `/admin/events/${eventId}/check-in` }, { label: "Check-In Points" }]} />
       <CheckInPoints eventId={eventId} points={await getCheckInPoints(eventId)} />
     </>
   );
